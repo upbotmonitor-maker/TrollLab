@@ -1,0 +1,435 @@
+import express from "express";
+import path from "path";
+import fs from "fs";
+import { createServer as createViteServer } from "vite";
+import { GoogleGenAI } from "@google/genai";
+import dotenv from "dotenv";
+
+dotenv.config();
+
+const app = express();
+const PORT = 3000;
+
+app.use(express.json());
+
+// Local JSON Database for persistency
+const DB_FILE = path.join(process.cwd(), "posts-db.json");
+
+interface Comment {
+  id: string;
+  author: string;
+  text: string;
+  createdAt: string;
+  isAi: boolean;
+}
+
+interface Reactions {
+  like: number;
+  laugh: number;
+  shock: number;
+}
+
+interface Post {
+  id: string;
+  title: string;
+  content: string;
+  mediaType: "text" | "image" | "video";
+  mediaUrl?: string;
+  author: string;
+  createdAt: string;
+  reactions: Reactions;
+  comments: Comment[];
+  tags: string[];
+}
+
+// Lazy initialization of Gemini client
+let aiClient: GoogleGenAI | null = null;
+
+function getGeminiClient(): GoogleGenAI {
+  if (!aiClient) {
+    const key = process.env.GEMINI_API_KEY;
+    if (!key) {
+      throw new Error("GEMINI_API_KEY environment variable is required for Rwar AI.");
+    }
+    aiClient = new GoogleGenAI({
+      apiKey: key,
+      httpOptions: {
+        headers: {
+          "User-Agent": "aistudio-build",
+        },
+      },
+    });
+  }
+  return aiClient;
+}
+
+// Load or initialize posts
+function loadPosts(): Post[] {
+  try {
+    if (fs.existsSync(DB_FILE)) {
+      const data = fs.readFileSync(DB_FILE, "utf-8");
+      return JSON.parse(data);
+    }
+  } catch (error) {
+    console.error("Error loading posts, using defaults:", error);
+  }
+
+  // Fallback default mock posts with funny Turkish memes & pre-loaded Rwar AI comments
+  const defaultPosts: Post[] = [
+    {
+      id: "post_1",
+      title: "Yazılımcıların En Büyük Ortak Yalanı 💻🤫",
+      content: "'Kod lokalimde sorunsuz çalışıyor valla abi, sunucuda neden patladı hiç anlamadım.' dedikten 5 dakika sonra veritabanını yanlış porttan komple sildiğimi fark ettim. Çaktırmadan yedek arıyorum ama yedek en son 2024'te alınmış...",
+      mediaType: "text",
+      author: "KodBükücü",
+      createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
+      reactions: { like: 15, laugh: 58, shock: 12 },
+      comments: [
+        {
+          id: "c_1",
+          author: "ServerMühendisi",
+          text: "Yedek yoksa geçmiş olsun kardeşim, dükkanı kapatıp gidin bence hşsjahsja",
+          createdAt: new Date(Date.now() - 3600000 * 1.8).toISOString(),
+          isAi: false
+        },
+        {
+          id: "c_2",
+          author: "Rwar AI",
+          text: "RWAR! 🦖 Lokalde çalışan kod sunucuda patlıyorsa, o sunucuyu hemen benim gibi çiğneyip yutun! Git commit -m 'Yedek ararken kaybolan masum yazılımcı' yaz bari! RWAARRR! 🔥",
+          createdAt: new Date(Date.now() - 3600000 * 1.5).toISOString(),
+          isAi: true
+        }
+      ],
+      tags: ["Yazılım", "Hata", "KrizYönetimi"]
+    },
+    {
+      id: "post_2",
+      title: "Pazartesi Sabahı Toplantısı Temsili 😩🍕",
+      content: "Kamera kapalıyken yatakta yarım kalmış dünkü pizzayı kemirip, arkadan gelen çatal bıçak ve çiğneme seslerini 'Arkadaşlar mikrofonumda inanılmaz bir temassızlık ve cızırtı var, hemen çözüyorum kusura bakmayın' diye açıklayan o yaratıcı nesil...",
+      mediaType: "image",
+      mediaUrl: "https://images.unsplash.com/photo-1531538606174-0f90ff5dce83?w=800&auto=format&fit=crop&q=60",
+      author: "OfisTrolü",
+      createdAt: new Date(Date.now() - 3600000 * 5).toISOString(),
+      reactions: { like: 45, laugh: 112, shock: 5 },
+      comments: [
+        {
+          id: "c_3",
+          author: "YöneticiBey",
+          text: "Biz o cızırtıyı çok iyi biliyoruz OfisTrolü, her pazartesi canımız pizza çekiyor sayenizde. Kameralar haftaya zorunlu!",
+          createdAt: new Date(Date.now() - 3600000 * 4.5).toISOString(),
+          isAi: false
+        }
+      ],
+      tags: ["OfisHayatı", "Pazartesi", "UzaktanÇalışma"]
+    },
+    {
+      id: "post_3",
+      title: "Ev Akıllı Çıktı Ama Fazla Akıllı! 🧠🤖",
+      content: "Evdeki akıllı ampul dün gece 'Bu saatte ne ayaktasın uyu artık gözlerin bozulacak' diyerek kendini kapatıp beni karanlıkta bıraktı. Buzdolabı da kapıyı kitledi, güya diyetteymişim... Evde yapay zeka darbesi var!",
+      mediaType: "text",
+      author: "TeknoKadir",
+      createdAt: new Date(Date.now() - 3600000 * 10).toISOString(),
+      reactions: { like: 34, laugh: 82, shock: 19 },
+      comments: [
+        {
+          id: "c_4",
+          author: "Rwar AI",
+          text: "RWAR! 🦖 Robotlar evi ele geçirmiş dostum! Buzdolabına kafa at, ampulü de yeşil boya ki orman havası olsun! Akıllı evler ancak dinozor dişlerine karşı akıllıdır! RWAARR!",
+          createdAt: new Date(Date.now() - 3600000 * 9.5).toISOString(),
+          isAi: true
+        }
+      ],
+      tags: ["AkıllıEv", "YapayZeka", "Evİstilası"]
+    },
+    {
+      id: "post_4",
+      title: "Sadece 1 Gün Spor Salonuna Giden Arkadaşım 🏋️‍♂️🥩",
+      content: "Dün akşam ilk kez gym'e giden kankam bu sabah bana mesaj atmış: 'Kanka bugün aldığım 0.3g protein eksiğini kapatmam lazım, tavuk pilav gömelim mi? Kaslar eriyecek yoksa.' diyor. Olm daha dün dambılın yerini sordun lan, ne ara makro hesabı yapar oldun!",
+      mediaType: "text",
+      author: "GymBro_Hilmi",
+      createdAt: new Date(Date.now() - 3600000 * 14).toISOString(),
+      reactions: { like: 88, laugh: 154, shock: 8 },
+      comments: [
+        {
+          id: "c_5",
+          author: "ProteinKral",
+          text: "Bize her gün biceps günü kanka, elemana dokunma kas yapacak hshshs",
+          createdAt: new Date(Date.now() - 3600000 * 13).toISOString(),
+          isAi: false
+        }
+      ],
+      tags: ["Spor", "GymMizah", "KasKafalar"]
+    },
+    {
+      id: "post_5",
+      title: "Starbucks'ta Çay İsteme Cesareti ☕💀",
+      content: "Starbucks'a girip tüm o havalı 'Grande Caramel Macchiato' siparişi verenlerin arkasından en tok sesimle 'Ben bi çay alabilir miyim, ince belli olsun' dedim. Baristanın bana bakışı hâlâ rüyalarıma giriyor. Üstelik bardağa adımı 'Cem' yerine 'KEM' yazmışlar, ben ne suç işledim?",
+      mediaType: "image",
+      mediaUrl: "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=800&auto=format&fit=crop&q=60",
+      author: "KemYaniCem",
+      createdAt: new Date(Date.now() - 3600000 * 20).toISOString(),
+      reactions: { like: 52, laugh: 190, shock: 22 },
+      comments: [
+        {
+          id: "c_6",
+          author: "ÇayKolik",
+          text: "Baristaya kahve dükkanında çay sormak aslan ininde yeşillik aramaya benzer kankam, ucuz kurtulmuşsun ahaha",
+          createdAt: new Date(Date.now() - 3600000 * 19).toISOString(),
+          isAi: false
+        }
+      ],
+      tags: ["Kahve", "StarbucksTrol", "ÇayKeyfi"]
+    },
+    {
+      id: "post_6",
+      title: "Online Alışveriş Sürprizi: Beklenti vs Gerçeklik 📦🤡",
+      content: "İnternetten kendime devasa, pofuduk, lüks bir kedi yatağı sipariş ettim. Bugün kargo geldi, kutuyu açtım... Yatak madeni para büyüklüğünde çıktı! Bizim kedi şu an yatağa patisini bile sığdıramadığı için bana düşmanca bakıyor. Sanırım beni uykumda boğacak.",
+      mediaType: "text",
+      author: "KediliBirey",
+      createdAt: new Date(Date.now() - 3600000 * 30).toISOString(),
+      reactions: { like: 95, laugh: 240, shock: 41 },
+      comments: [
+        {
+          id: "c_7",
+          author: "Rwar AI",
+          text: "RWAR! 🦖 Minyatür yatak ha! Kedin bence o yatağı sana yedirmeden önce hemen iade et! Ya da kediyi küçültün! RWAARRR! 😾",
+          createdAt: new Date(Date.now() - 3600000 * 29).toISOString(),
+          isAi: true
+        }
+      ],
+      tags: ["KargoFiyaskosu", "Kedi", "BeklentiVsGerçeklik"]
+    },
+    {
+      id: "post_7",
+      title: "Sınav Öncesi YouTube Kahramanları 📝👀",
+      content: "Yarın sabah üniversitede vize sınavım var. Dönem boyu tek bir derse bile girmedim. Şu an gece saat 03:00 ve Hintli bir YouTube hocasının 10 dakikada tüm 1 yıllık müfredatı anlattığı videoyu 2x hızda izliyorum. Bu adam bana profesörümden daha çok şey öğretti, yemin ederim heykelini diksek beton yetmez!",
+      mediaType: "text",
+      author: "UykusuzÖğrenci",
+      createdAt: new Date(Date.now() - 3600000 * 36).toISOString(),
+      reactions: { like: 120, laugh: 310, shock: 55 },
+      comments: [
+        {
+          id: "c_8",
+          author: "MühendisAdayı",
+          text: "O Hintli hoca olmasa yarımız mezun olamazdık valla, selam olsun o yüce insana!",
+          createdAt: new Date(Date.now() - 3600000 * 35).toISOString(),
+          isAi: false
+        }
+      ],
+      tags: ["ÖğrenciHayatı", "VizeHaftası", "Gececi"]
+    }
+  ];
+  savePosts(defaultPosts);
+  return defaultPosts;
+}
+
+function savePosts(posts: Post[]) {
+  try {
+    fs.writeFileSync(DB_FILE, JSON.stringify(posts, null, 2), "utf-8");
+  } catch (error) {
+    console.error("Error saving posts:", error);
+  }
+}
+
+// REST API Endpoints
+
+// 1. Get all posts
+app.get("/api/posts", (req, res) => {
+  try {
+    const posts = loadPosts();
+    // Sort posts by createdAt desc
+    posts.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    res.json(posts);
+  } catch (error) {
+    res.status(500).json({ error: "Gönderiler yüklenirken hata oluştu." });
+  }
+});
+
+// 2. Create a new post
+app.post("/api/posts", (req, res) => {
+  try {
+    const { title, content, mediaType, mediaUrl, author, tags } = req.body;
+    if (!title || !content) {
+      return res.status(400).json({ error: "Başlık ve içerik alanları zorunludur." });
+    }
+
+    const posts = loadPosts();
+    const newPost: Post = {
+      id: "post_" + Date.now() + "_" + Math.random().toString(36).substr(2, 9),
+      title: title.trim(),
+      content: content.trim(),
+      mediaType: mediaType || "text",
+      mediaUrl: mediaUrl || "",
+      author: (author && author.trim()) || "Anonim Troll",
+      createdAt: new Date().toISOString(),
+      reactions: { like: 0, laugh: 0, shock: 0 },
+      comments: [],
+      tags: Array.isArray(tags) ? tags.map(t => t.trim()).filter(Boolean) : []
+    };
+
+    posts.push(newPost);
+    savePosts(posts);
+    res.status(201).json(newPost);
+  } catch (error) {
+    res.status(500).json({ error: "Gönderi paylaşılamadı." });
+  }
+});
+
+// 3. React to a post
+app.post("/api/posts/:id/react", (req, res) => {
+  try {
+    const { id } = req.params;
+    const { type } = req.body; // 'like' | 'laugh' | 'shock'
+    if (!["like", "laugh", "shock"].includes(type)) {
+      return res.status(400).json({ error: "Geçersiz tepki türü." });
+    }
+
+    const posts = loadPosts();
+    const postIndex = posts.findIndex(p => p.id === id);
+    if (postIndex === -1) {
+      return res.status(404).json({ error: "Gönderi bulunamadı." });
+    }
+
+    posts[postIndex].reactions[type as keyof Reactions]++;
+    savePosts(posts);
+    res.json(posts[postIndex]);
+  } catch (error) {
+    res.status(500).json({ error: "Tepki eklenirken hata oluştu." });
+  }
+});
+
+// 4. Comment on a post
+app.post("/api/posts/:id/comments", (req, res) => {
+  try {
+    const { id } = req.params;
+    const { author, text } = req.body;
+    if (!text || !text.trim()) {
+      return res.status(400).json({ error: "Yorum içeriği boş olamaz." });
+    }
+
+    const posts = loadPosts();
+    const postIndex = posts.findIndex(p => p.id === id);
+    if (postIndex === -1) {
+      return res.status(404).json({ error: "Gönderi bulunamadı." });
+    }
+
+    const newComment: Comment = {
+      id: "c_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5),
+      author: (author && author.trim()) || "Anonim Troll",
+      text: text.trim(),
+      createdAt: new Date().toISOString(),
+      isAi: false
+    };
+
+    posts[postIndex].comments.push(newComment);
+    savePosts(posts);
+    res.status(201).json(posts[postIndex]);
+  } catch (error) {
+    res.status(500).json({ error: "Yorum eklenirken hata oluştu." });
+  }
+});
+
+// 5. Rwar AI generate automated comment
+app.post("/api/posts/:id/rwar-ai", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const posts = loadPosts();
+    const postIndex = posts.findIndex(p => p.id === id);
+    if (postIndex === -1) {
+      return res.status(404).json({ error: "Gönderi bulunamadı." });
+    }
+
+    const post = posts[postIndex];
+
+    // Spam Koruması: Bu gönderiye zaten AI yorumu yapılmış mı kontrol et
+    const hasAiComment = post.comments.some(c => c.isAi || c.author === "Rwar AI");
+    if (hasAiComment) {
+      return res.status(400).json({ error: "RWAR! Bu gönderiye zaten kükredim! Dinozorlar aynı postu iki kere çiğnemez 🦖." });
+    }
+
+    // Check if the environment has the key
+    if (!process.env.GEMINI_API_KEY) {
+      // Simulate Rwar AI response if the key is not set yet (graceful fallback)
+      const mockReplies = [
+        "RWAR! 🦖 Sunucu anahtarı eksik ama buralardayım! Gönderin harika, tam çiğnemelik! RAWWRRR! 🔥",
+        "RWAR! 🦖 Bir dinozor olarak bu gönderiye 10 üzerinden 10 trol puanı veriyorum! Dişlerim kamaştı! RWAARR!",
+        "RWAR! 🦖 Bu durum tam bir meteor etkisi yaratmış dostum! Kahkahayla kükredim! RAWWRRR!"
+      ];
+      const randomReply = mockReplies[Math.floor(Math.random() * mockReplies.length)];
+
+      const newComment: Comment = {
+        id: "c_ai_" + Date.now(),
+        author: "Rwar AI",
+        text: randomReply,
+        createdAt: new Date().toISOString(),
+        isAi: true
+      };
+
+      posts[postIndex].comments.push(newComment);
+      savePosts(posts);
+      return res.json(posts[postIndex]);
+    }
+
+    const client = getGeminiClient();
+    const prompt = `GÖNDERİ SAHİBİ: ${post.author}
+BAŞLIK: ${post.title}
+İÇERİK: ${post.content}
+MEVCUT YORUMLAR: ${JSON.stringify(post.comments.map(c => ({ yazar: c.author, metin: c.text })))}
+
+Yukarıda paylaşılan trol gönderisine 'Rwar AI' olarak Türkçe trolleyici, dalga geçen ve inanılmaz eğlenceli bir yorum yap.
+- Yorumunun içine mutlaka dinozor kükreme efektleri ekle (örn: RWAR!, RAWWRRR!, RRAWWWRR!).
+- Türkçe mizah kültürüne, meme (miim) jargonuna hakim bir üslup kullan.
+- Gönderiyi veya diğer yorumları hafifçe iğnele ama kaba ve kırıcı olma.
+- Kısa, eğlenceli ve vurucu olsun (maksimum 2-3 cümle).`;
+
+    const response = await client.models.generateContent({
+      model: "gemini-3.5-flash",
+      contents: prompt,
+      config: {
+        systemInstruction: "Sen 'Rwar AI' adında, dinozor/trol karışımı, aşırı eğlenceli, iğneleyici, esprili ve zeki bir Türkçe meme trollerisin. Kullanıcıların paylaştığı gönderilere bakarak Türkçe esprili yorumlar yapacaksın. Mutlaka eğlenceli kükreme efektleri ekle.",
+        temperature: 1.0,
+      }
+    });
+
+    const aiText = response.text?.trim() || "RWAR! 🦖 Kükreyecek söz bulamadım ama bu gönderiye bayıldım! RWAARRR!";
+
+    const newComment: Comment = {
+      id: "c_ai_" + Date.now(),
+      author: "Rwar AI",
+      text: aiText,
+      createdAt: new Date().toISOString(),
+      isAi: true
+    };
+
+    posts[postIndex].comments.push(newComment);
+    savePosts(posts);
+    res.json(posts[postIndex]);
+
+  } catch (error) {
+    console.error("Rwar AI error:", error);
+    res.status(500).json({ error: "Rwar AI kükrerken boğazı ağrıdı, lütfen daha sonra tekrar deneyin!" });
+  }
+});
+
+// Setup Vite Dev server or Serve build files
+async function startServer() {
+  if (process.env.NODE_ENV !== "production") {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.join(process.cwd(), "dist");
+    app.use(express.static(distPath));
+    app.get("*", (req, res) => {
+      res.sendFile(path.join(distPath, "index.html"));
+    });
+  }
+
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+  });
+}
+
+startServer();

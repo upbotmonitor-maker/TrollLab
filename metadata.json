@@ -1,0 +1,6 @@
+{
+  "name": "Troll Lab",
+  "description": "Troll ve Eğlence Topluluğu - Kullanıcıların troll içerikler paylaştığı, tepki verdiği, Hall of Fame'de listelendiği ve Rwar AI ile eğlenceli troll yorumları aldığı interaktif platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

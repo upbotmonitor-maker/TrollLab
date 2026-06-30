@@ -1,0 +1,58 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;600;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Custom neon and dark colors */
+  --color-neon-blue: #1a73e8;
+  --color-neon-cyan: #00c6fb;
+  --color-neon-red: #ff3b30;
+  --color-dark-bg: #0b0c10;
+  --color-dark-card: #141720;
+  --color-dark-border: #202430;
+  --color-text-primary: #e4e6eb;
+  --color-text-secondary: #b0b3b8;
+}
+
+/* Custom glow animations and glow borders */
+.shadow-neon-blue {
+  box-shadow: 0 0 10px rgba(26, 115, 232, 0.3), 0 0 20px rgba(26, 115, 232, 0.1);
+}
+
+.shadow-neon-cyan {
+  box-shadow: 0 0 10px rgba(0, 198, 251, 0.3), 0 0 20px rgba(0, 198, 251, 0.1);
+}
+
+.shadow-neon-red {
+  box-shadow: 0 0 10px rgba(255, 59, 48, 0.3), 0 0 20px rgba(255, 59, 48, 0.1);
+}
+
+.text-glow-cyan {
+  text-shadow: 0 0 8px rgba(0, 198, 251, 0.6);
+}
+
+.text-glow-red {
+  text-shadow: 0 0 8px rgba(255, 59, 48, 0.6);
+}
+
+/* Scrollbar customization for dark mode */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0b0c10;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #202430;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #00c6fb;
+}
