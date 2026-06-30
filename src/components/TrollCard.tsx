@@ -92,14 +92,14 @@ export default function TrollCard({ onProfileChange, userStats }: TrollCardProps
   const rank = getRankInfo(userStats.postsCount);
 
   return (
-    <div className="bg-dark-card border border-dark-border rounded-2xl p-6 shadow-neon-blue relative overflow-hidden group">
-      {/* Decorative neon gradient header bar inside card */}
-      <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-neon-blue via-neon-cyan to-neon-red" />
+    <div className="bg-black border border-dark-border rounded-2xl p-5 relative overflow-hidden">
+      {/* Decorative X blue line */}
+      <div className="absolute top-0 left-0 right-0 h-1 bg-[#1d9bf0]" />
 
       {/* Title */}
       <div className="flex items-center gap-2 mb-4">
-        <Shield className="w-5 h-5 text-neon-cyan" />
-        <h3 className="font-display font-bold text-lg text-text-primary tracking-wide">
+        <Shield className="w-5 h-5 text-[#1d9bf0]" />
+        <h3 className="font-display font-bold text-base text-[#e7e9ea] tracking-tight">
           Trol Kimlik Kartı
         </h3>
       </div>
@@ -109,11 +109,11 @@ export default function TrollCard({ onProfileChange, userStats }: TrollCardProps
         
         {/* Current Big Avatar */}
         <div className="relative">
-          <div className="w-20 h-20 rounded-2xl bg-dark-bg border-2 border-neon-cyan/40 flex items-center justify-center text-4xl shadow-neon-cyan">
+          <div className="w-16 h-16 rounded-full bg-[#16181c] border-2 border-[#1d9bf0] flex items-center justify-center text-3xl">
             {selectedAvatar}
           </div>
-          <div className="absolute -bottom-2 -right-2 bg-slate-900 border border-dark-border rounded-full p-1 text-[10px] text-text-secondary">
-            ID
+          <div className="absolute -bottom-1 -right-1 bg-black border border-dark-border rounded-full px-1.5 py-0.5 text-[8px] font-bold text-text-secondary font-mono">
+            T-ID
           </div>
         </div>
 
@@ -126,7 +126,7 @@ export default function TrollCard({ onProfileChange, userStats }: TrollCardProps
                 type="text"
                 value={tempUsername}
                 onChange={(e) => setTempUsername(e.target.value.slice(0, 18))}
-                className="bg-dark-bg border border-neon-blue rounded px-2.5 py-1 text-sm text-text-primary w-full max-w-[160px] text-center focus:outline-none focus:ring-1 focus:ring-neon-cyan"
+                className="bg-black border border-dark-border rounded-full px-3 py-1 text-xs text-[#e7e9ea] w-full max-w-[150px] text-center focus:outline-none focus:border-[#1d9bf0]"
                 placeholder="Takma adın..."
                 autoFocus
                 onKeyDown={(e) => {
@@ -137,14 +137,14 @@ export default function TrollCard({ onProfileChange, userStats }: TrollCardProps
               <button
                 id="save-username"
                 onClick={handleSaveName}
-                className="p-1.5 rounded bg-neon-cyan/20 text-neon-cyan border border-neon-cyan/40 hover:bg-neon-cyan hover:text-slate-950 transition"
+                className="p-1.5 rounded-full bg-[#1d9bf0]/10 text-[#1d9bf0] border border-[#1d9bf0]/20 hover:bg-[#1d9bf0] hover:text-white transition"
               >
                 <Check className="w-3.5 h-3.5" />
               </button>
             </div>
           ) : (
             <div className="flex items-center justify-center gap-2 mt-1">
-              <span className="font-mono font-bold text-lg text-text-primary">
+              <span className="font-mono font-bold text-sm text-[#e7e9ea]">
                 @{username}
               </span>
               <button
@@ -153,15 +153,15 @@ export default function TrollCard({ onProfileChange, userStats }: TrollCardProps
                   setTempUsername(username);
                   setIsEditingName(true);
                 }}
-                className="p-1 hover:text-neon-cyan text-text-secondary transition"
+                className="p-1 hover:text-[#1d9bf0] text-text-secondary transition"
                 title="Takma Adı Düzenle"
               >
-                <Edit3 className="w-4 h-4" />
+                <Edit3 className="w-3.5 h-3.5" />
               </button>
               <button
                 id="random-username"
                 onClick={handleGenerateRandomName}
-                className="p-1 hover:text-neon-cyan text-text-secondary transition"
+                className="p-1 hover:text-[#1d9bf0] text-text-secondary transition"
                 title="Rastgele Troll Adı Al"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
@@ -171,18 +171,18 @@ export default function TrollCard({ onProfileChange, userStats }: TrollCardProps
         </div>
 
         {/* Avatar Selection Grid */}
-        <div className="w-full mt-3">
-          <p className="text-[11px] text-text-secondary text-left mb-2 font-semibold">Profil Karakteri Seç:</p>
-          <div className="grid grid-cols-4 gap-2">
+        <div className="w-full mt-2">
+          <p className="text-[10px] text-text-secondary text-left mb-1.5 font-bold uppercase tracking-wider">Karakter Seç:</p>
+          <div className="grid grid-cols-4 gap-1.5">
             {AVATAR_OPTIONS.map((av) => (
               <button
                 id={`avatar-${av.emoji}`}
                 key={av.emoji}
                 onClick={() => handleSelectAvatar(av.emoji)}
-                className={`p-2 rounded-lg text-lg border transition-all duration-200 ${
+                className={`p-1.5 rounded-lg text-lg border transition-all duration-150 ${
                   selectedAvatar === av.emoji
-                    ? "bg-neon-cyan/20 text-white border-neon-cyan scale-105 shadow-neon-cyan"
-                    : "bg-dark-bg text-text-secondary border-dark-border hover:border-text-secondary"
+                    ? "bg-[#1d9bf0]/10 text-white border-[#1d9bf0] scale-105"
+                    : "bg-black text-text-secondary border-dark-border hover:border-text-secondary"
                 }`}
                 title={av.label}
               >
@@ -195,37 +195,37 @@ export default function TrollCard({ onProfileChange, userStats }: TrollCardProps
       </div>
 
       {/* User Troll Stats */}
-      <div className="space-y-3.5 py-4 border-b border-dark-border/40">
-        <h4 className="text-xs text-text-secondary font-mono tracking-wider uppercase font-semibold text-left">
+      <div className="space-y-3 py-4 border-b border-dark-border/40">
+        <h4 className="text-[10px] text-text-secondary font-mono tracking-wider uppercase font-bold text-left">
           Troll İstatistiklerin
         </h4>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="bg-dark-bg/60 border border-dark-border p-3 rounded-xl text-center">
-            <span className="block text-2xl font-extrabold font-mono text-neon-cyan text-glow-cyan">
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className="bg-[#16181c] p-2.5 rounded-xl text-center">
+            <span className="block text-xl font-black font-mono text-[#1d9bf0]">
               {userStats.postsCount}
             </span>
-            <span className="text-[11px] text-text-secondary">Gönderilen</span>
+            <span className="text-[10px] text-text-secondary">Gönderilen</span>
           </div>
-          <div className="bg-dark-bg/60 border border-dark-border p-3 rounded-xl text-center">
-            <span className="block text-2xl font-extrabold font-mono text-neon-red text-glow-red">
+          <div className="bg-[#16181c] p-2.5 rounded-xl text-center">
+            <span className="block text-xl font-black font-mono text-[#f4212e]">
               {userStats.reactionsCount}
             </span>
-            <span className="text-[11px] text-text-secondary">Kazanılan Tepki</span>
+            <span className="text-[10px] text-text-secondary">Tepki</span>
           </div>
         </div>
       </div>
 
       {/* Troll Rank / Level */}
       <div className="mt-4">
-        <div className="flex items-center gap-2 mb-1.5">
-          <Award className="w-4.5 h-4.5 text-neon-cyan" />
-          <span className="text-xs text-text-secondary font-mono">Troll Seviyen</span>
+        <div className="flex items-center gap-1.5 mb-1.5">
+          <Award className="w-4 h-4 text-[#1d9bf0]" />
+          <span className="text-[10px] text-text-secondary font-mono uppercase font-bold">Rütben</span>
         </div>
         <div className={`border p-3 rounded-xl ${rank.badgeColor}`}>
-          <div className="font-bold text-sm text-text-primary tracking-wide">
+          <div className="font-bold text-xs text-text-primary">
             {rank.title}
           </div>
-          <div className="text-xs text-text-secondary mt-1 leading-relaxed">
+          <div className="text-[11px] text-text-secondary mt-0.5 leading-normal">
             {rank.description}
           </div>
         </div>

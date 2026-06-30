@@ -16,6 +16,32 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(true);
 
+  // Background polling states
+  const [newPostsCount, setNewPostsCount] = useState(0);
+  const [latestFetchedPosts, setLatestFetchedPosts] = useState<Post[]>([]);
+
+  // Collapsible welcome banner state
+  const [isWelcomeBannerCollapsed, setIsWelcomeBannerCollapsed] = useState(() => {
+    try {
+      const stored = localStorage.getItem("welcome_banner_collapsed");
+      // Default to collapsed (true) if never set
+      if (stored === null) return true;
+      return stored === "true";
+    } catch {
+      return true;
+    }
+  });
+
+  const toggleWelcomeBanner = () => {
+    const nextValue = !isWelcomeBannerCollapsed;
+    setIsWelcomeBannerCollapsed(nextValue);
+    try {
+      localStorage.setItem("welcome_banner_collapsed", String(nextValue));
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   // Synchronized profile stats
   const [profile, setProfile] = useState({ username: "", avatarUrl: "🦖" });
   const [userStats, setUserStats] = useState({ postsCount: 0, reactionsCount: 0 });
@@ -39,6 +65,47 @@ export default function App() {
   useEffect(() => {
     fetchPosts();
   }, []);
+
+  // Polling for new posts in background (Twitter/X style)
+  useEffect(() => {
+    const checkNewPosts = async () => {
+      try {
+        const response = await fetch("/api/posts");
+        if (response.ok) {
+          const fetched: Post[] = await response.json();
+          setLatestFetchedPosts(fetched);
+          
+          if (posts.length > 0 && fetched.length > 0) {
+            const currentNewestId = posts[0].id;
+            // Find where our current newest post sits in the fetched array
+            const index = fetched.findIndex(p => p.id === currentNewestId);
+            if (index > 0) {
+              setNewPostsCount(index);
+            } else if (index === -1) {
+              // If not found, it means there is a gap of many posts
+              setNewPostsCount(fetched.length);
+            } else {
+              setNewPostsCount(0);
+            }
+          }
+        }
+      } catch (err) {
+        console.error("Background fetch error:", err);
+      }
+    };
+
+    // Poll every 12 seconds
+    const interval = setInterval(checkNewPosts, 12000);
+    return () => clearInterval(interval);
+  }, [posts]);
+
+  const handleLoadNewPosts = () => {
+    if (latestFetchedPosts.length > 0) {
+      setPosts(latestFetchedPosts);
+    }
+    setNewPostsCount(0);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   // Compute stats of current user whenever posts change or profile name changes
   useEffect(() => {
@@ -124,34 +191,61 @@ export default function App() {
       {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-6 sm:px-6 lg:px-8">
         
-        {/* Welcome Banner */}
-        <div className="mb-6 p-5 bg-gradient-to-r from-neon-blue/15 via-neon-cyan/5 to-transparent border border-dark-border/60 rounded-2xl relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-neon-cyan/10 rounded-full blur-3xl pointer-events-none" />
-          <h2 className="font-display font-black text-lg sm:text-xl text-text-primary flex items-center gap-2">
-            <Sparkles className="w-5.5 h-5.5 text-neon-cyan animate-pulse" />
-            Troll Lab'a Hoş Geldin! 🧪🦕
-          </h2>
-          <p className="text-xs sm:text-sm text-text-secondary mt-1.5 max-w-3xl leading-relaxed">
-            Mizah üretmek, trolleri oylamak ve eğlenmek için doğru yerdesin! İşte yapabileceğin 3 basit şey:
-          </p>
-          
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 mt-4">
-            <div className="bg-dark-bg/60 border border-dark-border/40 p-3.5 rounded-xl hover:border-neon-blue/40 transition">
-              <div className="text-[10px] font-mono text-neon-blue font-bold mb-1">ADIM 1 🎭</div>
-              <h4 className="text-xs font-bold text-text-primary">Profilini Özelleştir</h4>
-              <p className="text-[11px] text-text-secondary mt-0.5">Sağdaki <span className="text-neon-cyan">Trol Kimlik Kartı</span>'ndan havalı bir takma ad ve avatar seç.</p>
+        {/* Collapsible Welcome Banner - Hidden on mobile to prevent clutter */}
+        <div className="hidden md:block mb-4 sm:mb-6 border border-dark-border/60 rounded-xl relative overflow-hidden bg-dark-card transition-all duration-300">
+          {isWelcomeBannerCollapsed ? (
+            <div className="px-4 py-2.5 flex items-center justify-between bg-dark-card/40">
+              <div className="flex items-center gap-2 text-xs font-semibold text-text-secondary">
+                <Sparkles className="w-3.5 h-3.5 text-neon-cyan animate-pulse" />
+                <span>Troll Lab'a Hoş Geldin! (Rehberi Göster 💡)</span>
+              </div>
+              <button
+                onClick={toggleWelcomeBanner}
+                className="px-2.5 py-1 rounded bg-dark-bg hover:bg-neon-cyan/25 border border-dark-border/80 text-[11px] font-bold text-neon-cyan transition cursor-pointer"
+                title="Genişlet"
+              >
+                + Göster
+              </button>
             </div>
-            <div className="bg-dark-bg/60 border border-dark-border/40 p-3.5 rounded-xl hover:border-neon-cyan/40 transition">
-              <div className="text-[10px] font-mono text-neon-cyan font-bold mb-1">ADIM 2 ⚡</div>
-              <h4 className="text-xs font-bold text-text-primary">Gönderi Paylaş</h4>
-              <p className="text-[11px] text-text-secondary mt-0.5">Aşağıdaki formu kullanarak geyiğini, komik bir anını veya şablonu paylaş!</p>
+          ) : (
+            <div className="p-4 sm:p-5 bg-gradient-to-r from-neon-blue/10 via-neon-cyan/5 to-transparent relative">
+              <div className="absolute top-3 right-3 flex items-center gap-2 z-10">
+                <button
+                  onClick={toggleWelcomeBanner}
+                  className="w-7 h-7 flex items-center justify-center rounded-lg bg-dark-bg/80 hover:bg-neon-red/20 border border-dark-border/80 text-xs font-bold text-text-secondary hover:text-neon-red transition cursor-pointer"
+                  title="Rehberi Kapat (-)"
+                >
+                  —
+                </button>
+              </div>
+              <div className="absolute top-0 right-0 w-32 h-32 bg-neon-cyan/5 rounded-full blur-3xl pointer-events-none" />
+              <h2 className="font-display font-black text-base sm:text-lg text-text-primary flex items-center gap-2 pr-8">
+                <Sparkles className="w-5 h-5 text-neon-cyan animate-pulse" />
+                Troll Lab'a Hoş Geldin! 🧪🦕
+              </h2>
+              <p className="text-xs text-text-secondary mt-1 max-w-3xl leading-relaxed">
+                Mizah üretmek, trolleri oylamak ve eğlenmek için doğru yerdesin! İşte yapabileceğin 3 basit şey:
+              </p>
+              
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4">
+                <div className="bg-dark-bg/50 border border-dark-border/40 p-3 rounded-xl hover:border-neon-blue/40 transition">
+                  <div className="text-[10px] font-mono text-neon-blue font-bold mb-0.5">ADIM 1 🎭</div>
+                  <h4 className="text-[11px] font-bold text-text-primary">Profilini Özelleştir</h4>
+                  <p className="text-[10px] text-text-secondary mt-0.5">Yandaki <span className="text-neon-cyan">Trol Kartı</span>'ndan havalı bir takma ad ve avatar seç.</p>
+                </div>
+                <div className="bg-dark-bg/50 border border-dark-border/40 p-3 rounded-xl hover:border-neon-cyan/40 transition">
+                  <div className="text-[10px] font-mono text-neon-cyan font-bold mb-0.5">ADIM 2 ⚡</div>
+                  <h4 className="text-[11px] font-bold text-text-primary">Gönderi Paylaş</h4>
+                  <p className="text-[10px] text-text-secondary mt-0.5">Aşağıdaki formu kullanarak geyiğini veya komik bir anını paylaş!</p>
+                </div>
+                <div className="bg-dark-bg/50 border border-dark-border/40 p-3 rounded-xl hover:border-neon-red/40 transition">
+                  <div className="text-[10px] font-mono text-neon-red font-bold mb-0.5">ADIM 3 🦖</div>
+                  <h4 className="text-[11px] font-bold text-text-primary">Rwar AI'ı Çağır</h4>
+                  <p className="text-[10px] text-text-secondary mt-0.5"><span className="text-emerald-400 font-bold">Rwar AI'a Yorumlat</span> butonuna bas, dinozoru kükret!</p>
+                </div>
+              </div>
             </div>
-            <div className="bg-dark-bg/60 border border-dark-border/40 p-3.5 rounded-xl hover:border-neon-red/40 transition">
-              <div className="text-[10px] font-mono text-neon-red font-bold mb-1">ADIM 3 🦖</div>
-              <h4 className="text-xs font-bold text-text-primary">Rwar AI'ı Çağır</h4>
-              <p className="text-[11px] text-text-secondary mt-0.5">Gönderilerin altındaki <span className="text-emerald-400 font-bold">Rwar AI'a Yorumlat</span> butonuna bas, dinozoru kükret!</p>
-            </div>
-          </div>
+          )}
         </div>
 
         {/* Dynamic View Switcher */}
@@ -163,48 +257,26 @@ export default function App() {
             {/* 1️⃣ Tab View: Feed */}
             {activeTab === "feed" && (
               <>
-                {/* Form Toggle & Form Panel */}
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between bg-dark-card border border-dark-border/80 p-4 rounded-xl">
-                    <div className="flex items-center gap-2">
-                      <PlusCircle className="w-5 h-5 text-neon-cyan" />
-                      <span className="text-sm font-semibold text-text-primary">Yeni bir trol fikrin mi var?</span>
-                    </div>
-                    <button
-                      id="toggle-post-form"
-                      onClick={() => setIsFormOpen(!isFormOpen)}
-                      className={`px-4 py-1.5 rounded-lg text-xs font-bold font-mono transition duration-200 border ${
-                        isFormOpen
-                          ? "bg-neon-red/10 border-neon-red/30 text-neon-red hover:bg-neon-red/20"
-                          : "bg-neon-cyan/10 border-neon-cyan/30 text-neon-cyan hover:bg-neon-cyan/25"
-                      }`}
-                    >
-                      {isFormOpen ? "KAPAT" : "ŞİMDİ YAZ!"}
-                    </button>
-                  </div>
-
-                  {isFormOpen && (
-                    <PostForm
-                      username={profile.username}
-                      avatarUrl={profile.avatarUrl}
-                      onPostCreated={handlePostCreated}
-                    />
-                  )}
-                </div>
+                {/* Twitter/X Style Embedded Always-Open Post Creation Form */}
+                <PostForm
+                  username={profile.username}
+                  avatarUrl={profile.avatarUrl}
+                  onPostCreated={handlePostCreated}
+                />
 
                 {/* Filters Row */}
-                <div className="bg-dark-card border border-dark-border/60 rounded-xl p-4 space-y-3.5">
+                <div className="bg-black border border-dark-border rounded-xl p-4 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     {/* Search */}
                     <div className="relative flex-1">
-                      <Search className="w-4 h-4 text-text-secondary absolute left-3 top-1/2 -translate-y-1/2" />
+                      <Search className="w-4 h-4 text-text-secondary absolute left-3.5 top-1/2 -translate-y-1/2" />
                       <input
                         id="search-posts"
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Başlık, içerik, yazar veya etiket ara..."
-                        className="w-full bg-dark-bg border border-dark-border/80 rounded-lg pl-9 pr-4 py-2 text-xs text-text-primary placeholder:text-text-secondary/30 focus:outline-none focus:ring-1 focus:ring-neon-cyan"
+                        className="w-full bg-[#16181c] border border-transparent rounded-full pl-10 pr-4 py-2 text-xs text-text-primary placeholder:text-text-secondary/50 focus:outline-none focus:border-[#1d9bf0] transition duration-200"
                       />
                     </div>
 
@@ -216,7 +288,7 @@ export default function App() {
                           setSearchQuery("");
                           setSelectedTag(null);
                         }}
-                        className="text-xs text-neon-red font-semibold hover:underline border border-neon-red/30 px-2.5 py-1.5 rounded-lg bg-neon-red/5 shrink-0"
+                        className="text-xs text-[#f4212e] font-bold hover:underline border border-[#f4212e]/30 px-3 py-1.5 rounded-full bg-[#f4212e]/5 shrink-0 transition"
                       >
                         Filtreleri Temizle
                       </button>
@@ -227,7 +299,7 @@ export default function App() {
                   {posts.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5 pt-1">
                       <span className="text-[10px] text-text-secondary font-mono mr-1 flex items-center gap-0.5">
-                        <Filter className="w-3 h-3 text-neon-cyan" />
+                        <Filter className="w-3 h-3 text-[#1d9bf0]" />
                         Popüler:
                       </span>
                       {getUniqueTags().map((tag) => (
@@ -235,10 +307,10 @@ export default function App() {
                           id={`tag-filter-${tag}`}
                           key={tag}
                           onClick={() => setSelectedTag(selectedTag === tag ? null : tag)}
-                          className={`text-[10px] font-mono font-bold px-2 py-1 rounded-md transition ${
+                          className={`text-[10px] font-mono font-bold px-2.5 py-1 rounded-full transition ${
                             selectedTag === tag
-                              ? "bg-neon-cyan text-slate-950 font-extrabold"
-                              : "bg-dark-bg text-text-secondary border border-dark-border/40 hover:border-text-secondary"
+                              ? "bg-[#1d9bf0] text-white font-extrabold"
+                              : "bg-[#16181c] text-text-secondary border border-transparent hover:border-dark-border"
                           }`}
                         >
                           #{tag}
@@ -247,6 +319,20 @@ export default function App() {
                     </div>
                   )}
                 </div>
+
+                {/* Floating/Sticky Twitter-like New Posts Alert */}
+                {newPostsCount > 0 && (
+                  <div className="flex justify-center my-4 sticky top-24 z-40 animate-bounce">
+                    <button
+                      id="load-new-posts-btn"
+                      onClick={handleLoadNewPosts}
+                      className="px-5 py-2.5 bg-neon-blue border border-neon-cyan/40 text-white font-bold text-xs rounded-full shadow-lg shadow-neon-blue/40 hover:scale-105 active:scale-95 transition-all duration-200 flex items-center gap-2 cursor-pointer"
+                    >
+                      <Sparkles className="w-4 h-4 text-neon-cyan animate-pulse" />
+                      <span>{newPostsCount} Yeni Gönderi Var! Görmek İçin Tıkla 🔥</span>
+                    </button>
+                  </div>
+                )}
 
                 {/* Feed Items Container */}
                 <div className="space-y-4">

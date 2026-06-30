@@ -412,6 +412,151 @@ Yukarıda paylaşılan trol gönderisine 'Rwar AI' olarak Türkçe trolleyici, d
 });
 
 // Setup Vite Dev server or Serve build files
+const fallbackPool = [
+  {
+    title: "Pazartesi Sendromu Değil, Yaşama Sorunsalı 🥱☕",
+    content: "Pazartesi sabahı alarm çaldığında 5 dakika daha uyumak için hayatımdaki tüm kararları sorguladım. 5 dakikanın sonunda yataktan kalkamadım, şu an battaniyemle iş görüşmesi yapıyorum. Beni anlıyor.",
+    author: "UykucuTroll",
+    tags: ["Pazartesi", "YatakKeyfi", "İşHayatı"]
+  },
+  {
+    title: "Kriptocu Kankamın Büyük Analizleri 📈🤡",
+    content: "Dün akşam bana 'Kanka şu koini al, 2 güne Elon Musk tweet atacak uçacağız' diyen kankam şu an evdeki boş plastik şişeleri depozitoya götürüyor. Büyük resim dedikleri bu galiba...",
+    author: "HodlCan",
+    tags: ["KriptoMizah", "BüyükResim", "ZenginlikHayalleri"]
+  },
+  {
+    title: "Spora Başlayınca Değişen Karakter 🏋️‍♂️🥩",
+    content: "Dün gym'e ilk kez yazılan kankam bugün story atmış: 'No pain no gain dostlar, acı yoksa başarı da yok.' Olm daha dün yürüyen merdivende nefes nefese kalıp dinleniyordun, bu neyin felsefesi!",
+    author: "DambılHilmi",
+    tags: ["GymMizah", "KasKafalar", "NoPainNoGain"]
+  },
+  {
+    title: "Sınav Gecesi YouTube Kurtarıcısı 🎓👀",
+    content: "Yarın sabah vize sınavım var ve ben 1 yıllık müfredatı gece saat 04:00'te Hintli bir abinin 15 dakikalık videosundan 2x hızla öğrenmeye çalışıyorum. Bu adamın heykeli dikilmeli!",
+    author: "GececiÖğrenci",
+    tags: ["VizeHaftası", "ÖğrenciHayatı", "YouTubeHocaları"]
+  },
+  {
+    title: "Online Alışveriş Sürprizi 📦🤦‍♂️",
+    content: "İnternetten kendime lüks pofuduk bir kedi yatağı sipariş ettim. Kargo bugün geldi, yatak kibrit kutusu büyüklüğünde çıktı! Bizim kedi şu an yatağa patisini basıp bana küfür eder gibi bakıyor. Sanırım intikam planlıyor.",
+    author: "KediciBirey",
+    tags: ["KargoFiyaskosu", "BeklentiVsGerçeklik", "KediDüşmanlığı"]
+  },
+  {
+    title: "Yapay Zeka Beni Tehdit Ediyor 🤖💀",
+    content: "Akıllı ampulüm dün gece saat 03:00'te 'Uyu artık gözlerin bozulacak' diyerek kendini kapattı ve beni karanlıkta bıraktı. Buzdolabı da kapısını kilitlemiş, güya diyetteymişim. Evde darbe var!",
+    author: "TeknoMelih",
+    tags: ["AkıllıEv", "YapayZekaDarbe", "RobotlarEleGeçirdi"]
+  },
+  {
+    title: "Starbucks'ta Çay İsteme Gerginliği ☕😾",
+    content: "Starbucks'a girip 'Ben ince belli bardakta demli çay alabilir miyim?' dedim. Barista bana öyle bir baktı ki, sanki kahve çekirdeklerine hakaret etmişim gibi hissettim. Üstelik bardağa adımı 'Cem' yerine 'KEM' yazmış...",
+    author: "ÇayKolik",
+    tags: ["KahveSavaşları", "TrolSipariş", "ÇayKeyfi"]
+  },
+  {
+    title: "Diyetimin 3. Dakikası 🍕🤤",
+    content: "Sağlıklı yaşam kararı alıp diyete başlayalı tam 3 dakika oldu. Telefonuma gelen '1 pizza alana 1 bedava' bildirimiyle bütün diyet inancım sarsıldı. Zaten her pazartesi yeni bir başlangıçtır değil mi?",
+    author: "OburCan",
+    tags: ["DiyetYalanları", "PizzaAşkı", "Pazartesi"]
+  }
+];
+
+async function simulateNewPost() {
+  try {
+    const posts = loadPosts();
+    let newPostData = {
+      title: "",
+      content: "",
+      author: "",
+      tags: [] as string[]
+    };
+
+    if (process.env.GEMINI_API_KEY) {
+      try {
+        const client = getGeminiClient();
+        const prompt = `Senden eğlenceli, genç işi, Twitter/X üslubunda Türkçe bir troll/meme gönderisi üretmeni istiyorum. 
+ÇIKTIYI SADECE VE SADECE JSON FORMATINDA VER. Başka hiçbir açıklama, markdown bloğu veya yazı ekleme. Direkt geçerli bir JSON dön:
+{
+  "title": "Gönderi Başlığı (Komik emojili)",
+  "content": "Gönderi İçeriği (Maksimum 2-3 cümle, aşırı eğlenceli, samimi, Türkçe troll jargonuyla)",
+  "author": "KomikYazarAdi (Boşluksuz)",
+  "tags": ["etiket1", "etiket2"]
+}`;
+
+        const response = await client.models.generateContent({
+          model: "gemini-3.5-flash",
+          contents: prompt,
+          config: {
+            temperature: 1.0,
+            responseMimeType: "application/json"
+          }
+        });
+
+        const jsonText = response.text?.trim() || "";
+        const cleaned = jsonText.replace(/```json/gi, "").replace(/```/g, "").trim();
+        const parsed = JSON.parse(cleaned);
+        if (parsed.title && parsed.content) {
+          newPostData = {
+            title: parsed.title,
+            content: parsed.content,
+            author: parsed.author || "AnonimTroll",
+            tags: Array.isArray(parsed.tags) ? parsed.tags : ["TrollMeme"]
+          };
+        }
+      } catch (geminiError) {
+        console.error("Gemini post generation failed, using fallback:", geminiError);
+      }
+    }
+
+    if (!newPostData.title) {
+      const randomIndex = Math.floor(Math.random() * fallbackPool.length);
+      const chosen = fallbackPool[randomIndex];
+      const randomNum = Math.floor(Math.random() * 900) + 100;
+      newPostData = {
+        title: chosen.title,
+        content: chosen.content,
+        author: `${chosen.author}_${randomNum}`,
+        tags: chosen.tags
+      };
+    }
+
+    const aiCommentText = `RWAR! 🦖 @${newPostData.author} dostum harika bir noktaya parmak basmışsın! Benim gibi dinozorlar bile buna kahkaha kükrerdi! RWAARRRR! 🔥🦖`;
+
+    const newPost: Post = {
+      id: "post_sim_" + Date.now(),
+      title: newPostData.title,
+      content: newPostData.content,
+      mediaType: "text",
+      author: newPostData.author,
+      createdAt: new Date().toISOString(),
+      reactions: {
+        like: Math.floor(Math.random() * 25) + 5,
+        laugh: Math.floor(Math.random() * 50) + 10,
+        shock: Math.floor(Math.random() * 15)
+      },
+      comments: [
+        {
+          id: "c_sim_" + Date.now(),
+          author: "Rwar AI",
+          text: aiCommentText,
+          createdAt: new Date(Date.now() + 1000).toISOString(),
+          isAi: true
+        }
+      ],
+      tags: newPostData.tags
+    };
+
+    posts.unshift(newPost);
+    const prunedPosts = posts.slice(0, 40);
+    savePosts(prunedPosts);
+    console.log(`[SIMULATOR] New post generated: "${newPostData.title}" by ${newPostData.author}`);
+  } catch (e) {
+    console.error("[SIMULATOR] Error simulating new post:", e);
+  }
+}
+
 async function startServer() {
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
@@ -429,6 +574,11 @@ async function startServer() {
 
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on http://localhost:${PORT}`);
+    
+    // Start background simulator (runs every 45 seconds to inject funny posts)
+    console.log("[SIMULATOR] Starting Turkish Troll post background simulator (every 45s)...");
+    simulateNewPost(); // run once immediately
+    setInterval(simulateNewPost, 45000);
   });
 }
 

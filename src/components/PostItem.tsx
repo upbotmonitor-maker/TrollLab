@@ -1,6 +1,6 @@
 import React, { useState, FormEvent } from "react";
-import { ThumbsUp, Laugh, AlertCircle, MessageSquare, Bot, Send, Calendar, User, Play, Video as VideoIcon } from "lucide-react";
-import { Post, Comment } from "../types";
+import { ThumbsUp, Laugh, AlertCircle, MessageSquare, Bot, Send, Calendar, Play, Heart, Bookmark, Smile } from "lucide-react";
+import { Post } from "../types";
 
 interface PostItemProps {
   post: Post;
@@ -115,7 +115,7 @@ export default function PostItem({ post, currentUsername, onPostUpdated }: PostI
   // Trigger Rwar AI Dino Comment
   const handleTriggerRwarAi = async () => {
     if (hasAiComment) {
-      setAiError("RWAR! Bu gönderiye zaten kükredim! Dinozorlar aynı postu iki kere çiğnemez 🦖.");
+      setAiError("RWAR! Bu gönderiye zaten kükredim! 🦖");
       return;
     }
 
@@ -136,7 +136,7 @@ export default function PostItem({ post, currentUsername, onPostUpdated }: PostI
       const updatedPost = await response.json();
       onPostUpdated(updatedPost);
     } catch (err: any) {
-      setAiError(err.message || "Rwar AI kükreyemedi! İnternet kablolarını çiğniyor olabilir 🦖");
+      setAiError(err.message || "Rwar AI kükreyemedi! Dinozor tıkandı 🦖");
     } finally {
       setIsAiLoading(false);
     }
@@ -159,161 +159,165 @@ export default function PostItem({ post, currentUsername, onPostUpdated }: PostI
   };
 
   return (
-    <div className="bg-dark-card border border-dark-border/80 rounded-2xl p-5 hover:border-dark-border transition duration-200 relative">
+    <div className="bg-black border-b border-dark-border py-4 px-4 sm:p-5 hover:bg-white/[0.02] transition duration-150 flex gap-3">
       
-      {/* Post Header */}
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-dark-bg border border-dark-border flex items-center justify-center font-mono font-bold text-base text-neon-cyan">
-            {post.author === "Anonim Troll" ? "🎭" : post.author.slice(0, 2).toUpperCase()}
-          </div>
-          <div>
-            <span className="font-mono font-bold text-xs text-text-primary block">
-              @{post.author}
-            </span>
-            <span className="text-[10px] text-text-secondary flex items-center gap-1">
-              <Calendar className="w-3 h-3 text-neon-cyan/60" />
-              {formatDate(post.createdAt)}
-            </span>
-          </div>
+      {/* Left column: Avatar */}
+      <div className="flex flex-col items-center">
+        <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-dark-bg border border-dark-border flex items-center justify-center text-xl select-none shrink-0 font-bold">
+          {post.author === "Anonim Troll" ? "🎭" : post.author.slice(0, 2).toUpperCase()}
         </div>
-
-        {/* Display Badge for Hot Posts */}
-        {(post.reactions.like + post.reactions.laugh + post.reactions.shock) > 20 && (
-          <div className="bg-gradient-to-r from-neon-red/20 to-orange-500/20 text-neon-red border border-neon-red/30 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold animate-pulse">
-            🔥 POPÜLER TROLL
-          </div>
-        )}
       </div>
 
-      {/* Post Title */}
-      <h4 className="text-base font-display font-bold text-text-primary tracking-wide mb-2">
-        {post.title}
-      </h4>
+      {/* Right column: Content & Metadata */}
+      <div className="flex-1 min-w-0 space-y-2">
+        
+        {/* Header row: Name, Handle, Date */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="font-bold text-[#e7e9ea] text-sm hover:underline cursor-pointer">
+              {post.author === "Anonim Troll" ? "Anonim Troll" : post.author}
+            </span>
+            <span className="text-text-secondary text-xs">
+              {post.author === "Anonim Troll" ? "@anonim" : `@${post.author.toLowerCase().replace(/\s+/g, "")}`}
+            </span>
+            <span className="text-text-secondary text-xs">•</span>
+            <span className="text-[11px] text-text-secondary" title={formatDate(post.createdAt)}>
+              {formatDate(post.createdAt).split(" - ")[0]}
+            </span>
+          </div>
 
-      {/* Post Content */}
-      <p className="text-sm text-text-primary/90 leading-relaxed whitespace-pre-line mb-4 font-sans">
-        {post.content}
-      </p>
-
-      {/* Post Media Attachment */}
-      {post.mediaType !== "text" && post.mediaUrl && (
-        <div className="mb-4 bg-dark-bg border border-dark-border/40 rounded-xl overflow-hidden max-h-80 flex items-center justify-center">
-          {post.mediaType === "image" ? (
-            <img
-              src={post.mediaUrl}
-              alt="Meme"
-              className="w-full max-h-80 object-cover cursor-pointer hover:opacity-95 transition"
-              referrerPolicy="no-referrer"
-              onError={(e) => {
-                // Fallback image if source is broken
-                (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=600&auto=format&fit=crop&q=60";
-              }}
-            />
-          ) : (
-            <div className="w-full p-4 flex flex-col items-center justify-center min-h-[160px] text-center">
-              {isYoutube(post.mediaUrl) ? (
-                <div className="w-full aspect-video">
-                  <iframe
-                    src={post.mediaUrl.replace("watch?v=", "embed/")}
-                    title="Video Embed"
-                    className="w-full h-full rounded-lg"
-                    allowFullScreen
-                  />
-                </div>
-              ) : (
-                <div className="flex flex-col items-center gap-2">
-                  <div className="w-12 h-12 rounded-full bg-neon-red/10 border border-neon-red/30 flex items-center justify-center">
-                    <Play className="w-6 h-6 text-neon-red" />
-                  </div>
-                  <span className="text-xs font-semibold text-text-primary">Ekte Video Bağlantısı Var</span>
-                  <a
-                    href={post.mediaUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs text-neon-cyan hover:underline font-mono"
-                  >
-                    Videoyu Yeni Sekmede Oynat ↗
-                  </a>
-                </div>
-              )}
+          {/* Popular badge */}
+          {(post.reactions.like + post.reactions.laugh + post.reactions.shock) > 20 && (
+            <div className="bg-[#f4212e]/10 text-[#f4212e] border border-[#f4212e]/20 px-2 py-0.5 rounded-full text-[9px] font-bold font-mono">
+              🔥 POPÜLER
             </div>
           )}
         </div>
-      )}
 
-      {/* Tags Grid */}
-      {post.tags && post.tags.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mb-4">
-          {post.tags.map((tag, idx) => (
-            <span
-              key={idx}
-              className="text-[10px] font-mono font-semibold bg-dark-bg text-text-secondary border border-dark-border/60 px-2 py-0.5 rounded-md"
-            >
-              #{tag}
-            </span>
-          ))}
-        </div>
-      )}
+        {/* Post Title */}
+        <h4 className="text-sm sm:text-base font-black text-[#e7e9ea] tracking-tight">
+          {post.title}
+        </h4>
 
-      {/* Action Buttons: Reactions, Comments, and Rwar AI */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-b border-dark-border/40 py-2.5 my-3">
-        
-        {/* Reactions group */}
-        <div className="flex items-center gap-1 sm:gap-2">
-          <button
-            id={`react-like-${post.id}`}
-            onClick={() => handleReact("like")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition active:scale-95 ${
-              localReactions.like
-                ? "bg-neon-blue/20 text-neon-blue border-neon-blue/60 shadow-md shadow-neon-blue/10"
-                : "bg-dark-bg text-text-secondary border-dark-border/40 hover:bg-neon-blue/10 hover:text-neon-blue"
-            }`}
-            title="Troll Beğendi"
-          >
-            <ThumbsUp className={`w-3.5 h-3.5 ${localReactions.like ? "fill-neon-blue" : ""}`} />
-            <span>{post.reactions.like}</span>
-          </button>
+        {/* Post Content */}
+        <p className="text-xs sm:text-sm text-[#e7e9ea] leading-relaxed whitespace-pre-line break-words">
+          {post.content}
+        </p>
 
-          <button
-            id={`react-laugh-${post.id}`}
-            onClick={() => handleReact("laugh")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition active:scale-95 ${
-              localReactions.laugh
-                ? "bg-neon-cyan/25 text-neon-cyan border-neon-cyan/60 shadow-md shadow-neon-cyan/15 font-extrabold"
-                : "bg-dark-bg text-text-secondary border-dark-border/40 hover:bg-neon-cyan/10 hover:text-neon-cyan"
-            }`}
-            title="Kahkaha (Yarıldım)"
-          >
-            <Laugh className={`w-3.5 h-3.5 ${localReactions.laugh ? "fill-neon-cyan" : ""}`} />
-            <span>{post.reactions.laugh}</span>
-          </button>
+        {/* Post Media Attachment */}
+        {post.mediaType !== "text" && post.mediaUrl && (
+          <div className="mt-2 bg-black border border-dark-border rounded-xl overflow-hidden max-h-80 flex items-center justify-center">
+            {post.mediaType === "image" ? (
+              <img
+                src={post.mediaUrl}
+                alt="Meme"
+                className="w-full max-h-80 object-cover cursor-pointer hover:opacity-95 transition"
+                referrerPolicy="no-referrer"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=600&auto=format&fit=crop&q=60";
+                }}
+              />
+            ) : (
+              <div className="w-full p-4 flex flex-col items-center justify-center min-h-[160px] text-center">
+                {isYoutube(post.mediaUrl) ? (
+                  <div className="w-full aspect-video">
+                    <iframe
+                      src={post.mediaUrl.replace("watch?v=", "embed/")}
+                      title="Video Embed"
+                      className="w-full h-full rounded-lg"
+                      allowFullScreen
+                    />
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center gap-2">
+                    <div className="w-10 h-10 rounded-full bg-neon-red/10 border border-neon-red/30 flex items-center justify-center">
+                      <Play className="w-5 h-5 text-neon-red" />
+                    </div>
+                    <span className="text-xs font-semibold text-text-primary">Ekte Video Bağlantısı Var</span>
+                    <a
+                      href={post.mediaUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-[#1d9bf0] hover:underline font-mono"
+                    >
+                      Videoyu Yeni Sekmede Oynat ↗
+                    </a>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
-          <button
-            id={`react-shock-${post.id}`}
-            onClick={() => handleReact("shock")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition active:scale-95 ${
-              localReactions.shock
-                ? "bg-neon-red/20 text-neon-red border-neon-red/60 shadow-md shadow-neon-red/10"
-                : "bg-dark-bg text-text-secondary border-dark-border/40 hover:bg-neon-red/10 hover:text-neon-red"
-            }`}
-            title="Şaşırdım (Hadi canım!)"
-          >
-            <AlertCircle className={`w-3.5 h-3.5 ${localReactions.shock ? "fill-neon-red/10 text-neon-red" : ""}`} />
-            <span>{post.reactions.shock}</span>
-          </button>
-        </div>
+        {/* Tags bar */}
+        {post.tags && post.tags.length > 0 && (
+          <div className="flex flex-wrap gap-1 pt-1">
+            {post.tags.map((tag, idx) => (
+              <span
+                key={idx}
+                className="text-[10px] font-mono font-bold text-[#1d9bf0] hover:underline cursor-pointer"
+              >
+                #{tag}
+              </span>
+            ))}
+          </div>
+        )}
 
-        {/* Comment count and Rwar AI Triggers */}
-        <div className="flex items-center justify-end gap-2">
+        {/* Action Buttons: Comment, Laugh, Like, Shock, Rwar AI - Sleek Minimalist X style */}
+        <div className="flex items-center justify-between text-text-secondary pt-2 border-t border-dark-border/20 max-w-lg">
           
+          {/* Reply Button */}
           <button
             id={`toggle-comments-${post.id}`}
             onClick={() => setShowComments(!showComments)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-text-secondary hover:text-text-primary hover:bg-dark-bg transition shrink-0"
+            className="group flex items-center gap-1.5 hover:text-[#1d9bf0] transition duration-150 cursor-pointer"
           >
-            <MessageSquare className="w-3.5 h-3.5" />
-            <span>{post.comments.length} Yorum</span>
+            <div className="p-1.5 rounded-full group-hover:bg-[#1d9bf0]/10 transition duration-150">
+              <MessageSquare className="w-4 h-4" />
+            </div>
+            <span className="text-xs">{post.comments.length}</span>
+          </button>
+
+          {/* Laugh Button (X Green Style like Retweet) */}
+          <button
+            id={`react-laugh-${post.id}`}
+            onClick={() => handleReact("laugh")}
+            className={`group flex items-center gap-1.5 transition duration-150 cursor-pointer ${
+              localReactions.laugh ? "text-[#00ba7c]" : "hover:text-[#00ba7c]"
+            }`}
+          >
+            <div className={`p-1.5 rounded-full group-hover:bg-[#00ba7c]/10 transition duration-150`}>
+              <Laugh className={`w-4 h-4 ${localReactions.laugh ? "fill-[#00ba7c]/20" : ""}`} />
+            </div>
+            <span className="text-xs font-semibold">{post.reactions.laugh}</span>
+          </button>
+
+          {/* Like Button (X Pink/Red style) */}
+          <button
+            id={`react-like-${post.id}`}
+            onClick={() => handleReact("like")}
+            className={`group flex items-center gap-1.5 transition duration-150 cursor-pointer ${
+              localReactions.like ? "text-[#f4212e]" : "hover:text-[#f4212e]"
+            }`}
+          >
+            <div className={`p-1.5 rounded-full group-hover:bg-[#f4212e]/10 transition duration-150`}>
+              <Heart className={`w-4 h-4 ${localReactions.like ? "fill-[#f4212e]" : ""}`} />
+            </div>
+            <span className="text-xs">{post.reactions.like}</span>
+          </button>
+
+          {/* Shock Button (X Yellow/Orange style) */}
+          <button
+            id={`react-shock-${post.id}`}
+            onClick={() => handleReact("shock")}
+            className={`group flex items-center gap-1.5 transition duration-150 cursor-pointer ${
+              localReactions.shock ? "text-amber-500" : "hover:text-amber-500"
+            }`}
+          >
+            <div className={`p-1.5 rounded-full group-hover:bg-amber-500/10 transition duration-150`}>
+              <AlertCircle className={`w-4 h-4 ${localReactions.shock ? "fill-amber-500/20" : ""}`} />
+            </div>
+            <span className="text-xs">{post.reactions.shock}</span>
           </button>
 
           {/* Rwar AI Comment Generator */}
@@ -321,102 +325,108 @@ export default function PostItem({ post, currentUsername, onPostUpdated }: PostI
             id={`trigger-rwar-ai-${post.id}`}
             onClick={handleTriggerRwarAi}
             disabled={isAiLoading || hasAiComment}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 border ${
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold transition border ${
               hasAiComment
-                ? "bg-slate-800/40 text-slate-500 border-slate-700/50 cursor-not-allowed"
-                : "bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shadow-neon-cyan/10"
+                ? "bg-emerald-950/20 text-emerald-600/60 border-emerald-950/40 cursor-not-allowed"
+                : "bg-emerald-500/10 hover:bg-emerald-500/20 text-[#00ba7c] border border-[#00ba7c]/30"
             }`}
-            title={hasAiComment ? "Rwar AI bu gönderiye zaten yorum yaptı!" : "Rwar AI'ın bu gönderiyi yorumlamasını iste!"}
+            title={hasAiComment ? "Rwar AI zaten kükredi!" : "Rwar AI'ı kükret!"}
           >
-            <Bot className={`w-3.5 h-3.5 ${hasAiComment ? "text-slate-500" : "text-emerald-400"}`} />
-            <span>{hasAiComment ? "Kükredi 🦖" : "Rwar AI'a Yorumlat! 🦖"}</span>
+            <Bot className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{hasAiComment ? "Kükredi" : "Rwar AI"}</span>
           </button>
 
         </div>
-      </div>
 
-      {/* Expanded Comments Thread */}
-      {showComments && (
-        <div className="space-y-3.5 mt-4 pt-2">
-          <div className="flex items-center justify-between mb-2">
-            <h5 className="text-xs font-mono text-text-secondary uppercase tracking-wider font-semibold">Yorum Akışı ({post.comments.length})</h5>
-            {aiError && <span className="text-[10px] text-neon-red font-mono">{aiError}</span>}
-          </div>
-
-          {/* Rwar AI Loading State */}
-          {isAiLoading && (
-            <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-3.5 flex items-start gap-2.5 animate-pulse shadow-neon-cyan/5">
-              <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-xl shrink-0">
-                🦖
-              </div>
-              <div className="flex-1 space-y-2">
-                <span className="text-xs font-bold text-emerald-400 block font-mono">Rwar AI [Troll Bot]</span>
-                <p className="text-xs font-mono text-emerald-400">
-                  🦖 Rwar AI derin derin kükreyerek klavyeye basıyor... 🌋 (Gemini Düşünüyor...)
-                </p>
-              </div>
+        {/* Expanded Comments Thread - Sleek X comment flow */}
+        {showComments && (
+          <div className="space-y-3 mt-4 pt-3 border-t border-dark-border/40">
+            <div className="flex items-center justify-between">
+              <h5 className="text-[10px] font-mono text-text-secondary uppercase tracking-wider font-bold">Yorumlar ({post.comments.length})</h5>
+              {aiError && <span className="text-[10px] text-[#f4212e] font-mono">{aiError}</span>}
             </div>
-          )}
 
-          {/* Comments list */}
-          {post.comments.length === 0 && !isAiLoading ? (
-            <p className="text-xs text-text-secondary/60 text-center py-2 italic font-sans">
-              Henüz buralarda hiç ses yok. İlk trolleme yorumunu sen patlat!
-            </p>
-          ) : (
-            <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
-              {post.comments.map((comment) => (
-                <div
-                  key={comment.id}
-                  className={`rounded-xl p-3 border transition ${
-                    comment.isAi
-                      ? "bg-emerald-950/20 border-emerald-500/30 shadow-neon-cyan/5"
-                      : "bg-dark-bg/60 border-dark-border/40"
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className={`text-[11px] font-bold font-mono ${comment.isAi ? "text-emerald-400" : "text-text-primary"}`}>
-                      {comment.isAi ? "🦖 @Rwar AI" : `@${comment.author}`}
-                      {comment.isAi && (
-                        <span className="ml-1 px-1 bg-emerald-500/20 border border-emerald-500/30 text-[9px] text-emerald-400 rounded">BOT</span>
-                      )}
-                    </span>
-                    <span className="text-[9px] text-text-secondary font-mono">
-                      {formatDate(comment.createdAt)}
-                    </span>
-                  </div>
-                  <p className={`text-xs leading-relaxed ${comment.isAi ? "font-mono text-emerald-300" : "text-text-primary/90"}`}>
-                    {comment.text}
+            {/* Rwar AI Generating Comment loader */}
+            {isAiLoading && (
+              <div className="bg-[#00ba7c]/5 border border-[#00ba7c]/20 rounded-xl p-3 flex items-start gap-3 animate-pulse">
+                <div className="w-8 h-8 rounded-full bg-[#00ba7c]/10 flex items-center justify-center text-lg shrink-0">
+                  🦖
+                </div>
+                <div className="flex-1 space-y-1">
+                  <span className="text-xs font-bold text-[#00ba7c] block">Rwar AI [Troll Bot]</span>
+                  <p className="text-xs font-mono text-emerald-400">
+                    🦖 Rwar AI klavyeyi çiğneyerek derin derin düşünüyor... (Gemini devrede)
                   </p>
                 </div>
-              ))}
-            </div>
-          )}
+              </div>
+            )}
 
-          {/* New Comment Input form */}
-          <form onSubmit={handleAddComment} className="flex gap-2 mt-2">
-            <input
-              id={`comment-input-${post.id}`}
-              type="text"
-              required
-              value={commentText}
-              onChange={(e) => setCommentText(e.target.value.slice(0, 300))}
-              placeholder="Görüşünü bildir, espri yap..."
-              className="flex-1 bg-dark-bg border border-dark-border/60 rounded-xl px-4 py-2 text-xs text-text-primary placeholder:text-text-secondary/40 focus:outline-none focus:ring-1 focus:ring-neon-cyan transition"
-            />
-            <button
-              id={`send-comment-${post.id}`}
-              type="submit"
-              disabled={isSubmittingComment}
-              className="px-3 py-2 rounded-xl bg-dark-border border border-dark-border hover:border-text-secondary text-text-primary transition disabled:opacity-50 shrink-0"
-              title="Yorum Gönder"
-            >
-              <Send className="w-3.5 h-3.5" />
-            </button>
-          </form>
-        </div>
-      )}
+            {/* Comments list */}
+            {post.comments.length === 0 && !isAiLoading ? (
+              <p className="text-xs text-[#71767b] text-center py-2 italic">
+                Sessizliği ilk sen boz, bu trole bir yorum fırlat!
+              </p>
+            ) : (
+              <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
+                {post.comments.map((comment) => (
+                  <div
+                    key={comment.id}
+                    className={`flex gap-2.5 p-2.5 rounded-lg border transition ${
+                      comment.isAi
+                        ? "bg-emerald-950/10 border-emerald-500/20"
+                        : "bg-dark-bg/40 border-dark-border/30"
+                    }`}
+                  >
+                    {/* Avatar for comments */}
+                    <div className="w-7 h-7 rounded-full bg-dark-border flex items-center justify-center text-xs font-bold select-none shrink-0">
+                      {comment.isAi ? "🦖" : comment.author.slice(0, 1).toUpperCase()}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={`text-xs font-bold ${comment.isAi ? "text-[#00ba7c]" : "text-[#e7e9ea]"}`}>
+                          {comment.isAi ? "Rwar AI" : comment.author}
+                          {comment.isAi && (
+                            <span className="ml-1 px-1 bg-emerald-500/10 text-[9px] text-[#00ba7c] rounded font-mono font-bold">AI</span>
+                          )}
+                        </span>
+                        <span className="text-[9px] text-text-secondary font-mono">
+                          {formatDate(comment.createdAt).split(" - ")[0]}
+                        </span>
+                      </div>
+                      <p className={`text-xs mt-0.5 leading-relaxed break-words ${comment.isAi ? "font-mono text-emerald-300" : "text-text-primary/90"}`}>
+                        {comment.text}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
 
+            {/* Comment box inline input */}
+            <form onSubmit={handleAddComment} className="flex gap-2 pt-1.5">
+              <input
+                id={`comment-input-${post.id}`}
+                type="text"
+                required
+                value={commentText}
+                onChange={(e) => setCommentText(e.target.value.slice(0, 300))}
+                placeholder="Yorumunu fırlat..."
+                className="flex-1 bg-black border border-dark-border rounded-full px-4 py-2 text-xs text-text-primary focus:outline-none focus:border-[#1d9bf0]"
+              />
+              <button
+                id={`send-comment-${post.id}`}
+                type="submit"
+                disabled={isSubmittingComment}
+                className="px-3 py-1.5 rounded-full bg-[#1d9bf0] text-white hover:bg-[#1a8cd8] text-xs font-bold transition disabled:opacity-50 shrink-0 cursor-pointer"
+                title="Gönder"
+              >
+                Yorumla
+              </button>
+            </form>
+          </div>
+        )}
+
+      </div>
     </div>
   );
 }
