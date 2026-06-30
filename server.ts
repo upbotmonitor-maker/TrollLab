@@ -412,6 +412,29 @@ Yukarıda paylaşılan trol gönderisine 'Rwar AI' olarak Türkçe trolleyici, d
 });
 
 // Setup Vite Dev server or Serve build files
+const GEMINI_THEMES = [
+  "Üniversite vize/final haftası, Hintli YouTube hocaları, büt sınavları ve uykusuz geceler",
+  "Yaz sıcaklarında klima kavgası, toplu taşıma (metrobüs, dolmuş) kokusu ve yer verme gerginliği",
+  "Kripto para (Bitcoin, altcoin) batışı, her şeyi bilen hodl'cu kanka ve boş hayaller",
+  "Gym'e ilk gün başlayan kas kafalar, protein tozu dertleri ve bacak günü acıları",
+  "Plaza jargonu, ASAP, CC'lemek, 'bir araya gelelim', 'align olalım' diyen beyaz yakalılar",
+  "Online alışveriş fiyaskoları, minnacık gelen kedi yatakları, kurye ile yaşanan maceralar",
+  "Yemek siparişi vermeye çalışıp fiyatları görünce evde makarna haşlayan öğrenci dramı",
+  "Türk annelerinin inanılmaz nişancılığı (terlik fırlatma), temizlik günleri ve dantelli örtüler",
+  "Halı saha maçlarındaki kavgalar, pas vermeyen bencil forvet ve kaleye geçen tombul arkadaş",
+  "Berberde 'sadece kırıkları al' deyip asker tıraşıyla çıkan gencin dramı",
+  "Dolandırıcılık yöntemleri, 'Adliyeden arıyorum' diyen sahte polisler ve troller",
+  "Yapay zeka araçları (ChatGPT, Midjourney) ile dertleşen, ondan tavsiye isteyen melankolik yazılımcı",
+  "Steam'in dolar kuruna geçmesiyle kütüphanedeki eski oyunlara sarılan Türk oyuncu",
+  "Metrobüse binmek için gladyatör gibi savaşan, kapı önünde barikat kuran teyzeler",
+  "Grup ödevinde hiçbir şey yapmayıp sadece sunumda adını yazdıran beleşçi arkadaş",
+  "Kira fiyatlarından dolayı 1+0 (aslında tuvaletten bozma) evi 'saray yavrusu' diye kiralayan emlakçı",
+  "Diyetin ilk 5 dakikasında gelen lahmacun/kebap kokusu ve bozulan irade",
+  "Instagram'da lüks hayat yaşayıp gerçekte borç içinde yüzen influencer'lar",
+  "Babaeski, Adana veya Bağcılar tiplemeleri ve oranın yerel absürt olayları",
+  "Akıllı ev aletlerinin isyan etmesi, akıllı süpürgenin evdeki çorapları yutarak intihar etmesi"
+];
+
 const fallbackPool = [
   {
     title: "Pazartesi Sendromu Değil, Yaşama Sorunsalı 🥱☕",
@@ -460,6 +483,78 @@ const fallbackPool = [
     content: "Sağlıklı yaşam kararı alıp diyete başlayalı tam 3 dakika oldu. Telefonuma gelen '1 pizza alana 1 bedava' bildirimiyle bütün diyet inancım sarsıldı. Zaten her pazartesi yeni bir başlangıçtır değil mi?",
     author: "OburCan",
     tags: ["DiyetYalanları", "PizzaAşkı", "Pazartesi"]
+  },
+  {
+    title: "Plaza İngilizcesi Katliamı 💼🤓",
+    content: "Bugün yöneticim 'Kanka bu taskı as soon as possible handle edip me'yi cc'leyerek ekibe align eder misin?' dedi. Türkçe meali: 'Çabuk yap haber et.' İki kelime Türkçe konuşun gözünüzü seveyim ya!",
+    author: "PlazaKurbani",
+    tags: ["PlazaDili", "BeyazYaka", "KurumsalHayat"]
+  },
+  {
+    title: "Metrobüs Gladyatörleri Savaş Alanı 🚌⚔️",
+    content: "Zincirlikuyu metrobüs durağında boş araca binmek için bekleyen teyzelerle göz göze geldik. O an anladım ki hayatta kalma içgüdüsü vahşi doğadan değil, bu duraktan çıkmış. Dirsek yedim ama koltuğu kaptım!",
+    author: "ZincirlikuyuFatihi",
+    tags: ["Metrobüs", "İstanbulDramı", "Teyzeler"]
+  },
+  {
+    title: "Halı Sahadaki Bencil Forvet ⚽🥅",
+    content: "Dün akşam halı saha maçında kaleci dahil 5 kişiyi çalımlayıp topu auta atan forvet kankama diyorum ki 'Neden pas vermedin?'. Bana 'Kanka açım yoktu ama hissettim' diyor. Neyi hissettin olm rezilliği mi?",
+    author: "HaliSahaRonaldo",
+    tags: ["HalıSaha", "ErkekGecesi", "KanserMaç"]
+  },
+  {
+    title: "Emlakçının 'Sarayı' vs Gerçekler 🏠🤡",
+    content: "Emlakçı ilana yazmış: 'Metrobüse yürüme mesafesinde, güneş gören, ferah 1+0 daire'. Evi görmeye gittim, banyo ile mutfak birleşik, ocakta çorba pişerken duş alabiliyorsun. Güneş de sadece aynadan yansıyıp 5 saniye giriyor.",
+    author: "EvsizOgrenci",
+    tags: ["KiraKrizi", "EmlakçıYalanları", "İstanbulEvleri"]
+  },
+  {
+    title: "Berberin 'Kırıkları Alalım' Anlayışı 💇‍♂️💀",
+    content: "Berbere gidip 'Abi sadece yanlardan kırıkları al, üstlere dokunma' dedim. Gözlerimi bir açtım, adam beni 3 numara asker tıraşı yapmış. Bir de arkadan ayna tutup 'Nasıl olmuş sıhhatler olsun?' diyor. Ağlayarak helalleştik.",
+    author: "SaciniKaybeden",
+    tags: ["BerberTerörü", "AskerTiraşi", "SihhatlerOlsun"]
+  },
+  {
+    title: "Trendyol Kargo Takip Bağımlılığı 📦🏃‍♂️",
+    content: "Trendyol'dan 30 TL'lik telefon kılıfı sipariş ettim. Sabahtan beri her 5 dakikada bir 'Kargonuz dağıtıma çıktı mı?', 'Kurye nerede?' diye haritayı izliyorum. Sanki hayat kurtaracak ilaç geliyor, bu nasıl bir boşluk.",
+    author: "KargoManyağı",
+    tags: ["AlışverişKrizi", "KargoBekleyişi", "TrendyolMizah"]
+  },
+  {
+    title: "Steam Dolar Kuruna Geçince Ben 🎮📉",
+    content: "Steam dolar kuruna geçtikten sonra kütüphanedeki Mayın Tarlası oyununa bile saygı duymaya başladım. Eskiden yüzüne bakmadığımız indie oyunlar şu an çeyrek altın değerinde. Epic Games'ten bedava oyun kovalamaktan ciğerim soldu.",
+    author: "GamerFakir",
+    tags: ["SteamDolar", "GamerDertleri", "EpicGames"]
+  },
+  {
+    title: "Akıllı Süpürgenin Çorap İntiharı 🤖🧹",
+    content: "Evdeki akıllı robot süpürgeye 'Oturma odasını süpür' dedim. Gitmiş yatağın altındaki kirli çorabımı yutmuş, orada sıkışıp 'Hata: Nesne yutuldu' diye bip bip ağlıyor. Temizlik yapacağına evde kriz çıkarıyor resmen.",
+    author: "TeknolojikTemizlik",
+    tags: ["RobotSüpürge", "AkıllıEv", "TeknoFiyasko"]
+  },
+  {
+    title: "Grup Ödevindeki Görünmez Eleman 🎓👻",
+    content: "4 kişilik vize grup ödevinde tüm araştırmayı, slaytı ve sunumu tek başıma yaptım. Diğer 3 kankam sadece sunum günü gelip slaytı okudular ve hoca onlara daha yüksek not verdi. Adaletin bu mu dünya!",
+    author: "YalnizSavasci",
+    tags: ["UniversiteHayati", "GrupOdevi", "KanserKankalar"]
+  },
+  {
+    title: "Adliyeden Arayan Sahte Savcıya Troll 📞👮",
+    content: "Telefonum çaldı, 'Ben Komiser Ahmet, adınıza 15 tane hat açılmış, FETÖ davasına karışmışsınız' dediler. Ben de 'Yahu komiserim ben zaten şu an Silivri'den arıyorum, koğuştayım' deyince yüzüme kapattılar. Çok kırıcı.",
+    author: "TrollDedektör",
+    tags: ["TelefonDolandirici", "KomikAnlar", "TrollCevap"]
+  },
+  {
+    title: "Instagram Story vs Gerçek Tatil 🌊🦟",
+    content: "Instagram'da arkaya slow şarkı koyup şezlongda 'Huzur' yazarak story atan kankamın yanındayım şu an. Sinekler bizi diri diri yiyor, otelin havuzu çamaşır suyu kokuyor ve güneş kremi yerine yoğurt sürüyoruz. Harika huzur valla.",
+    author: "TatildeSinekYiyen",
+    tags: ["InstagramVsGerçeklik", "TatilDramı", "YazMizahı"]
+  },
+  {
+    title: "Bizim Sülalenin WhatsApp Grubu Kaosu 📱👵",
+    content: "Aile WhatsApp grubuna yanlışlıkla komik bir kedi memesi attım. Büyük teyzem 'Oğlum bu ne demek, bize büyü mü yaptın?' yazdı, küçük dayım gruptan çıktı, annem de akşam eve gelme dedi. Bir kedi resmi sülaleyi böldü.",
+    author: "AileTrolü",
+    tags: ["SülaleGrubu", "WhatsAppFaciasi", "AileMizahı"]
   }
 ];
 
@@ -476,10 +571,21 @@ async function simulateNewPost() {
     if (process.env.GEMINI_API_KEY) {
       try {
         const client = getGeminiClient();
+
+        // Dynamically select a theme
+        const randomTheme = GEMINI_THEMES[Math.floor(Math.random() * GEMINI_THEMES.length)];
+        // Get the top 10 titles to prevent repetition
+        const recentTitles = posts.slice(0, 10).map(p => p.title).join(", ");
+
         const prompt = `Senden eğlenceli, genç işi, Twitter/X üslubunda Türkçe bir troll/meme gönderisi üretmeni istiyorum. 
+Lütfen şu tema/konu etrafında veya buna yakın yaratıcı bir şey üret: "${randomTheme}".
+
+Ayrıca kesinlikle şu son paylaşılan başlıkların benzerlerini üretme, tamamen farklı ve özgün olsun:
+[${recentTitles}]
+
 ÇIKTIYI SADECE VE SADECE JSON FORMATINDA VER. Başka hiçbir açıklama, markdown bloğu veya yazı ekleme. Direkt geçerli bir JSON dön:
 {
-  "title": "Gönderi Başlığı (Komik emojili)",
+  "title": "Gönderi Başlığı (Mutlaka komik emojili, dikkat çekici, kısa)",
   "content": "Gönderi İçeriği (Maksimum 2-3 cümle, aşırı eğlenceli, samimi, Türkçe troll jargonuyla)",
   "author": "KomikYazarAdi (Boşluksuz)",
   "tags": ["etiket1", "etiket2"]
@@ -511,8 +617,13 @@ async function simulateNewPost() {
     }
 
     if (!newPostData.title) {
-      const randomIndex = Math.floor(Math.random() * fallbackPool.length);
-      const chosen = fallbackPool[randomIndex];
+      // Find a fallback that isn't already in the top 5 recent posts to avoid repetition
+      const recentTitlesSet = new Set(posts.slice(0, 5).map(p => p.title));
+      const availableFallbacks = fallbackPool.filter(f => !recentTitlesSet.has(f.title));
+      
+      const poolToUse = availableFallbacks.length > 0 ? availableFallbacks : fallbackPool;
+      const randomIndex = Math.floor(Math.random() * poolToUse.length);
+      const chosen = poolToUse[randomIndex];
       const randomNum = Math.floor(Math.random() * 900) + 100;
       newPostData = {
         title: chosen.title,
@@ -521,8 +632,6 @@ async function simulateNewPost() {
         tags: chosen.tags
       };
     }
-
-    const aiCommentText = `RWAR! 🦖 @${newPostData.author} dostum harika bir noktaya parmak basmışsın! Benim gibi dinozorlar bile buna kahkaha kükrerdi! RWAARRRR! 🔥🦖`;
 
     const newPost: Post = {
       id: "post_sim_" + Date.now(),
@@ -536,15 +645,7 @@ async function simulateNewPost() {
         laugh: Math.floor(Math.random() * 50) + 10,
         shock: Math.floor(Math.random() * 15)
       },
-      comments: [
-        {
-          id: "c_sim_" + Date.now(),
-          author: "Rwar AI",
-          text: aiCommentText,
-          createdAt: new Date(Date.now() + 1000).toISOString(),
-          isAi: true
-        }
-      ],
+      comments: [], // Left empty as per user request to stop Gemini from auto-commenting on everything on creation
       tags: newPostData.tags
     };
 
